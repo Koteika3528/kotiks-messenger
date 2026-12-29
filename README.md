@@ -53,4 +53,8 @@ They cover registration, login limits, chats with WebSocket, access rights and s
 
 Data is stored in JSON files that are rewritten on every change. That was enough for a small group; for more people it should be SQLite or PostgreSQL. Files sent to chats are available to anyone who has the full link. The interface is in Russian.
 
-MIT license. Written with the help of Claude.
+## Contact
+
+I take on work like this: web services, chats, video streaming. Telegram [@kotik3528](https://t.me/kotik3528). Bugs go to [Issues](https://github.com/Koteika3528/kotiks-messenger/issues).
+
+MIT license. <sub>Written with the help of Claude.</sub>
