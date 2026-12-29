@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-jose[cryptography]
+bcrypt
+python-multipart
+aiofiles
+httpx
+google-auth
+requests
+yt-dlp

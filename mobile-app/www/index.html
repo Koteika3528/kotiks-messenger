@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
+<title>Kotik's Messenger</title>
+<style>
+  :root {
+    --bg: #000000; --bg2: #0d0d0d; --bg3: #1a1a1a;
+    --border: #1c1c1c; --text: #ffffff; --text2: #b0b0b0; --text3: #606060;
+    --accent2: #ffffff; --radius: 14px; --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    height: 100%; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; padding: max(24px, env(safe-area-inset-top)) 20px 20px; }
+
+  .brand { text-align: center; margin: 24px 0 28px; }
+  .brand img { width: 72px; height: auto; opacity: 0.95; }
+  .brand h1 { font-size: 19px; font-weight: 700; margin: 10px 0 2px; }
+  .brand p { font-size: 13px; color: var(--text3); margin: 0; }
+
+  .section-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 8px; }
+
+  #server-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .server-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px 12px; cursor: pointer; transition: background .15s, border-color .15s;
+  }
+  .server-row:active { background: var(--bg3); }
+  .server-row.is-last-used { border-color: #3a3a3a; }
+  .server-row-main { flex: 1; min-width: 0; }
+  .server-row-name { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .server-row-name .badge { font-size: 10px; font-weight: 600; color: #000; background: var(--accent2); border-radius: 20px; padding: 1px 7px; }
+  .server-row-url { font-size: 12.5px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .server-row-del {
+    flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; color: var(--text3);
+    font-size: 18px; line-height: 1;
+  }
+  .server-row-del:active { background: rgba(255,255,255,.08); }
+
+  .empty-hint { font-size: 13px; color: var(--text3); text-align: center; padding: 18px 10px; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 16px; border-radius: var(--radius-sm); font-size: 14.5px; font-weight: 600;
+    border: none; cursor: pointer; width: 100%;
+  }
+  .btn-primary { background: #e0e0e0; color: #000; }
+  .btn-primary:active { background: #cfcfcf; }
+  .btn-outline { background: transparent; color: var(--text2); border: 1px dashed var(--border); }
+  .btn-outline:active { background: var(--bg2); }
+  .btn-text { background: none; color: var(--text3); font-weight: 500; padding: 10px; }
+
+  #add-form { display: none; flex-direction: column; gap: 10px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; }
+  #add-form.show { display: flex; }
+  #add-form label { font-size: 12px; color: var(--text3); margin-bottom: -4px; }
+  #add-form input {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-size: 14.5px; padding: 11px 12px; outline: none; width: 100%;
+  }
+  #add-form input:focus { border-color: #555; }
+  #add-form .row { display: flex; gap: 8px; }
+  #add-form .row .btn { flex: 1; }
+
+  .spacer { flex: 1; }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; font-size: 13.5px; color: var(--text2); }
+  .switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .track { position: absolute; inset: 0; background: var(--bg3); border-radius: 24px; transition: background .15s; }
+  .switch .thumb { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--text3); transition: transform .15s, background .15s; }
+  .switch input:checked + .track { background: #3a3a3a; }
+  .switch input:checked + .track .thumb { transform: translateX(16px); background: var(--accent2); }
+
+  /* Connecting overlay */
+  #connecting {
+    position: fixed; inset: 0; background: var(--bg); z-index: 20;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  }
+  #connecting.show { display: flex; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--bg3); border-top-color: var(--accent2); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #connecting-label { font-size: 14px; color: var(--text2); text-align: center; padding: 0 30px; }
+  #connecting-label b { color: var(--text); }
+
+  .error-text { font-size: 12.5px; color: #ff6b6b; margin-top: -4px; }
+
+  /* Auto-connect failure banner */
+  .connect-error {
+    background: rgba(255,69,58,.08); border: 1px solid rgba(255,69,58,.35);
+    border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .connect-error p { font-size: 13px; color: #ff8a80; line-height: 1.5; margin: 0; }
+  .connect-error .btn { width: auto; align-self: flex-start; padding: 9px 14px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+  <div class="brand">
+    <img src="chat-icon.png" alt="">
+    <h1>Kotik's Messenger</h1>
+    <p>Выберите сервер для подключения</p>
+  </div>
+
+  <div id="connect-error" class="connect-error" style="display:none">
+    <p>Не удалось подключиться ни к одному серверу. Проверьте интернет-соединение — либо известные адреса устарели, добавьте новый ниже.</p>
+    <button class="btn btn-outline" onclick="retryConnectAll()">Повторить попытку</button>
+  </div>
+
+  <div class="section-label">Сохранённые адреса</div>
+  <div id="server-list"></div>
+  <div id="empty-hint" class="empty-hint" style="display:none">Пока нет ни одного сохранённого адреса — добавьте первый ниже.</div>
+
+  <div id="add-form">
+    <label>Название (необязательно)</label>
+    <input id="f-name" type="text" placeholder="Например: Дом">
+    <label>Адрес сервера</label>
+    <input id="f-url" type="text" placeholder="http://192.168.1.50:8000" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div id="f-error" class="error-text" style="display:none"></div>
+    <div class="row">
+      <button class="btn btn-outline" onclick="hideAddForm()">Отмена</button>
+      <button class="btn btn-primary" onclick="saveServer()">Сохранить</button>
+    </div>
+  </div>
+
+  <button class="btn btn-outline" id="add-btn" onclick="showAddForm()">+ Добавить адрес</button>
+
+  <div class="spacer"></div>
+
+  <div id="connecting" class="show">
+    <div class="spinner"></div>
+    <div id="connecting-label">Подключение к серверу…</div>
+    <button class="btn btn-text" onclick="cancelConnect()">Изменить сервер</button>
+  </div>
+
+<script src="launcher.js"></script>
+</body>
+</html>
